@@ -63,7 +63,7 @@ namespace AiLimits
         CheckBox _wantApp, _wantFace;
         WatchDevice _watch;
         int _scanTick;
-        bool _installing;
+        bool _installing, _scanning;
         Label _status, _claudeErr, _agErr;
         NumericUpDown _interval;
         CheckBox _autostart;
@@ -293,7 +293,7 @@ namespace AiLimits
         void Tick()
         {
             // Look for a connected watch every 3 s while the window is open.
-            if (Visible && !_installing && ++_scanTick % 3 == 1) ScanWatch();
+            if (Visible && !_installing && !_scanning && ++_scanTick % 3 == 1) ScanWatch();
             if (_agent.Enabled && !_agent.Busy && Agent.Now >= _nextRun) RunNow(false);
             RefreshView();
         }
@@ -311,10 +311,15 @@ namespace AiLimits
 
         // ---------------- watch (USB) ----------------
 
-        void ScanWatch()
+        // Runs the (possibly slow, MTP) detection off the UI thread.
+        async void ScanWatch()
         {
+            if (_scanning) return;
+            _scanning = true;
             WatchDevice w = null;
-            try { w = Watch.Find().FirstOrDefault(); } catch { }
+            try { await RunSta(() => { w = Watch.Find().FirstOrDefault(); }); }
+            finally { _scanning = false; }
+            if (_installing) return;
             if (w?.Key != _watch?.Key)
             {
                 _watch = w;
@@ -344,7 +349,7 @@ namespace AiLimits
         async void InstallToWatch(bool programs)
         {
             var w = _watch;
-            if (w?.Model == null || _installing) return;
+            if (w?.Model == null || _installing || _scanning) return;
             var kinds = new List<Watch.Kind>();
             if (_wantApp.Enabled && _wantApp.Checked) kinds.Add(Watch.Kind.App);
             if (_wantFace.Enabled && _wantFace.Checked) kinds.Add(Watch.Kind.Face);

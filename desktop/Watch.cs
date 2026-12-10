@@ -67,65 +67,79 @@ namespace AiLimits
 
         // ---------------- discovery ----------------
 
-        // Watches currently connected. Reads GarminDevice.xml once per connection.
+        static readonly Dictionary<string, DateTime> Failed = new Dictionary<string, DateTime>();
+        static readonly TimeSpan RetryFailed = TimeSpan.FromSeconds(15);
+
+        // Watches currently connected. Must run on an STA thread (shell COM); MainForm calls it
+        // off the UI thread. GarminDevice.xml is read once per connection; a watch that could not
+        // be identified (e.g. still locked) is retried at most every 15 s.
         public static List<WatchDevice> Find()
         {
             var found = new List<WatchDevice>();
-            foreach (var garmin in GarminFolders())
+            foreach (var g in GarminFolders())
             {
-                if (!Cache.TryGetValue(garmin, out var w))
+                WatchDevice w;
+                lock (Cache)
                 {
-                    w = Identify(garmin);
-                    if (w == null) continue;
-                    Cache[garmin] = w;
+                    if (Cache.TryGetValue(g.Key, out w)) { found.Add(w); continue; }
+                    if (Failed.TryGetValue(g.Key, out var t) && DateTime.UtcNow - t < RetryFailed) continue;
+                }
+                w = Identify(g.Key, g.Value);
+                lock (Cache)
+                {
+                    if (w == null) { Failed[g.Key] = DateTime.UtcNow; continue; }
+                    Failed.Remove(g.Key);
+                    Cache[g.Key] = w;
                 }
                 found.Add(w);
             }
             return found;
         }
 
-        static IEnumerable<string> GarminFolders()
+        // Connected GARMIN folders: key = stable path string, value = what the shell copies from/to
+        // (a plain path for drive-letter watches, a live shell FolderItem for MTP watches).
+        // Fresh objects every call: shell COM objects must not outlive the thread that made them.
+        static List<KeyValuePair<string, object>> GarminFolders()
         {
+            var res = new List<KeyValuePair<string, object>>();
             foreach (var d in DriveInfo.GetDrives())
             {
-                string p = null;
-                try { if (d.IsReady && d.DriveType == DriveType.Removable && File.Exists(Path.Combine(d.RootDirectory.FullName, "GARMIN", "GarminDevice.xml"))) p = Path.Combine(d.RootDirectory.FullName, "GARMIN"); }
+                try
+                {
+                    var g = Path.Combine(d.RootDirectory.FullName, "GARMIN");
+                    if (d.IsReady && d.DriveType == DriveType.Removable && File.Exists(Path.Combine(g, "GarminDevice.xml")))
+                        res.Add(new KeyValuePair<string, object>(g, g));
+                }
                 catch { }
-                if (p != null) yield return p;
             }
-            var mtp = new List<string>();
             try
             {
                 dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
-                dynamic computer = shell.NameSpace(17); // "This PC"
-                foreach (dynamic dev in computer.Items())
+                foreach (dynamic dev in shell.NameSpace(17).Items()) // "This PC"
                 {
                     string path = dev.Path;
                     if (path == null || path.IndexOf(GarminVid, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     foreach (dynamic storage in dev.GetFolder.Items())
                     {
                         dynamic g = Child(storage, "GARMIN");
-                        if (g != null) mtp.Add((string)g.Path);
+                        if (g != null) res.Add(new KeyValuePair<string, object>((string)g.Path, (object)g));
                     }
                 }
             }
             catch { }
-            foreach (var p in mtp) yield return p;
+            return res;
         }
 
-        static WatchDevice Identify(string garmin)
+        static WatchDevice Identify(string key, object garmin)
         {
-            var tmp = Path.Combine(Path.GetTempPath(), "ailimits-watch");
+            var tmp = Path.Combine(Path.GetTempPath(), "ailimits-watch-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tmp);
-            var local = Path.Combine(tmp, "GarminDevice.xml");
             try
             {
-                if (File.Exists(local)) File.Delete(local);
-                dynamic folder = Folder(garmin);
-                dynamic xml = folder == null ? null : Child(folder, "GarminDevice.xml");
+                var xml = Child(garmin, "GarminDevice.xml");
                 if (xml == null) return null;
-                ShellCopy((object)xml, tmp, "GarminDevice.xml");
-                var s = File.ReadAllText(local);
+                ShellCopy(Target(xml), tmp, "GarminDevice.xml");
+                var s = File.ReadAllText(Path.Combine(tmp, "GarminDevice.xml"));
                 var pn = Regex.Match(s, @"<PartNumber>\s*([^<\s]+)\s*</PartNumber>").Groups[1].Value;
                 var name = Regex.Match(s, @"<Description>\s*([^<]+?)\s*</Description>").Groups[1].Value;
                 var model = ModelFor(pn);
@@ -134,15 +148,17 @@ namespace AiLimits
                     var dev = (Dictionary<string, object>)((Dictionary<string, object>)Index()["devices"])[model];
                     name = (string)dev["name"];
                 }
-                return new WatchDevice { GarminPath = garmin, PartNumber = pn, Model = model, Name = name.Length > 0 ? name : "Garmin" };
+                return new WatchDevice { GarminPath = key, PartNumber = pn, Model = model, Name = name.Length > 0 ? name : "Garmin" };
             }
             catch { return null; }
-            finally { try { File.Delete(local); } catch { } }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
         }
 
         // ---------------- install ----------------
 
         // Copies the app/face for this model and/or its settings (pairing code) to the watch.
+        // Must run on an STA thread. Everything is prepared locally first, then for each kind the
+        // program goes before its settings, so a failure never leaves settings without a program.
         public static void Install(WatchDevice w, IEnumerable<Kind> kinds, bool programs, string pairCode, string server)
         {
             if (w.Model == null) throw new Exception("Ten model zegarka nie jest obsługiwany.");
@@ -150,28 +166,41 @@ namespace AiLimits
             Directory.CreateDirectory(tmp);
             try
             {
-                dynamic apps = Child(Folder(w.GarminPath), "APPS") ?? throw new Exception("Na zegarku brak folderu GARMIN\\APPS.");
-                dynamic settings = Child(apps.GetFolder, "SETTINGS");
-                if (settings == null) { ShellNewFolder((object)apps, "SETTINGS"); settings = Child(apps.GetFolder, "SETTINGS"); }
-                if (settings == null) throw new Exception("Nie udało się utworzyć folderu SETTINGS na zegarku.");
-
-                foreach (var k in kinds)
-                {
-                    if (!Supports(w.Model, k)) continue;
-                    var name = FileName(k);
-                    var set = Path.Combine(tmp, name + ".SET");
-                    File.WriteAllBytes(set, SettingsFile(k, pairCode, server));
-                    ShellCopy(set, (object)settings, name + ".SET");
-                    if (programs)
+                var files = new List<(string prg, string set, string name)>();
+                using (var z = OpenBundle())
+                    foreach (var k in kinds)
                     {
-                        var prg = Path.Combine(tmp, name + ".PRG");
-                        using (var z = OpenBundle())
+                        if (!Supports(w.Model, k)) continue;
+                        var name = FileName(k);
+                        var set = Path.Combine(tmp, name + ".SET");
+                        File.WriteAllBytes(set, SettingsFile(k, pairCode, server));
+                        string prg = null;
+                        if (programs)
                         {
-                            var e = z.GetEntry((k == Kind.App ? "garmin/" : "face/") + w.Model + ".prg") ?? throw new Exception("Brak pliku dla " + w.Model);
+                            prg = Path.Combine(tmp, name + ".PRG");
+                            var e = z.GetEntry((k == Kind.App ? "garmin/" : "face/") + w.Model + ".prg") ?? throw new Exception("Brak pliku aplikacji dla " + w.Model + ".");
                             e.ExtractToFile(prg, true);
                         }
-                        ShellCopy(prg, (object)apps, name + ".PRG");
+                        files.Add((prg, set, name));
                     }
+                if (files.Count == 0) return;
+
+                var garmin = GarminFolders().FirstOrDefault(g => g.Key == w.GarminPath).Value
+                    ?? throw new Exception("Zegarek został odłączony.");
+                var apps = Child(garmin, "APPS") ?? throw new Exception("Na zegarku brak folderu GARMIN\\APPS.");
+                var settings = Child(apps, "SETTINGS");
+                if (settings == null)
+                {
+                    ShellNewFolder(Target(apps), "SETTINGS");
+                    // MTP listings can lag behind a new folder: look again for a moment.
+                    for (int i = 0; i < 10 && settings == null; i++) { System.Threading.Thread.Sleep(300); settings = Child(apps, "SETTINGS"); }
+                }
+                if (settings == null) throw new Exception("Nie udało się utworzyć folderu SETTINGS na zegarku.");
+
+                foreach (var f in files)
+                {
+                    if (f.prg != null) ShellCopy(f.prg, Target(apps), f.name + ".PRG");
+                    ShellCopy(f.set, Target(settings), f.name + ".SET");
                 }
             }
             finally { try { Directory.Delete(tmp, true); } catch { } }
@@ -221,45 +250,48 @@ namespace AiLimits
 
         // ---------------- shell helpers ----------------
 
-        static dynamic Folder(string parsingPath)
+        // Folder view of a path string or a shell FolderItem.
+        static dynamic AsFolder(object o)
         {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
-            dynamic f = shell.NameSpace(parsingPath);
-            if (f != null) return f;
-            // MTP paths are not always accepted by NameSpace: walk from the device instead.
-            var item = ItemFromPath(parsingPath);
-            return item?.GetFolder;
+            if (o is string p)
+            {
+                dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+                return shell.NameSpace(p);
+            }
+            dynamic d = o;
+            try { return d.GetFolder; } catch { return d; }
         }
 
-        static dynamic ItemFromPath(string parsingPath)
+        // What a copy should use: the plain path for files on a drive (reliable parsing name),
+        // the FolderItem itself for MTP items (which have no usable parsing name).
+        static object Target(object o)
         {
-            int cut = parsingPath.LastIndexOf('\\');
-            if (cut <= 0) return null;
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
-            dynamic parent = shell.NameSpace(parsingPath.Substring(0, cut)) ?? ItemFromPath(parsingPath.Substring(0, cut))?.GetFolder;
+            if (o is string) return o;
+            string p = ((dynamic)o).Path;
+            return p != null && Regex.IsMatch(p, @"^[A-Za-z]:\\") ? p : o;
+        }
+
+        // Child of a folder (path or FolderItem) by name; tolerant of hidden extensions.
+        static object Child(object parent, string name)
+        {
             if (parent == null) return null;
-            foreach (dynamic it in parent.Items()) if (string.Equals((string)it.Path, parsingPath, StringComparison.OrdinalIgnoreCase)) return it;
-            return null;
-        }
-
-        // Child of a shell folder (or folder item) by name; tolerant of hidden extensions.
-        static dynamic Child(dynamic folderOrItem, string name)
-        {
-            if (folderOrItem == null) return null;
-            dynamic folder;
-            try { folder = folderOrItem.GetFolder; } catch { folder = folderOrItem; }
-            if (folder == null) folder = folderOrItem;
+            if (parent is string dir)
+            {
+                var p = Path.Combine(dir, name);
+                return File.Exists(p) || Directory.Exists(p) ? p : null;
+            }
+            dynamic folder = AsFolder(parent);
+            if (folder == null) return null;
             var bare = Path.GetFileNameWithoutExtension(name);
+            object byBare = null;
             foreach (dynamic it in folder.Items())
             {
                 string n = it.Name;
                 string p = it.Path ?? "";
                 if (string.Equals(n, name, StringComparison.OrdinalIgnoreCase) || p.EndsWith("\\" + name, StringComparison.OrdinalIgnoreCase)) return it;
+                if (byBare == null && bare != name && string.Equals(n, bare, StringComparison.OrdinalIgnoreCase) && !(bool)it.IsFolder) byBare = it;
             }
-            if (bare != name)
-                foreach (dynamic it in folder.Items())
-                    if (string.Equals((string)it.Name, bare, StringComparison.OrdinalIgnoreCase) && !(bool)it.IsFolder) return it;
-            return null;
+            return byBare;
         }
 
         const uint FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_NOCONFIRMMKDIR = 0x200, FOF_NOERRORUI = 0x400;
@@ -269,26 +301,32 @@ namespace AiLimits
         static void ShellCopy(object src, object destFolder, string newName)
         {
             var op = (IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3ad05575-8857-4850-9277-11b85bdb8e09")));
+            IShellItem si = null, di = null;
             try
             {
                 op.SetOperationFlags(FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI);
-                op.CopyItem(ShellItem(src), ShellItem(destFolder), newName, IntPtr.Zero);
+                si = ShellItem(src);
+                di = ShellItem(destFolder);
+                op.CopyItem(si, di, newName, IntPtr.Zero);
                 op.PerformOperations();
                 if (op.GetAnyOperationsAborted()) throw new Exception("Kopiowanie przerwane.");
             }
-            finally { Marshal.ReleaseComObject(op); }
+            finally { Release(si); Release(di); Marshal.ReleaseComObject(op); }
         }
 
         static void ShellNewFolder(object parent, string name)
         {
             var op = (IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3ad05575-8857-4850-9277-11b85bdb8e09")));
+            IShellItem pi = null;
             try
             {
                 op.SetOperationFlags(FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI);
-                op.NewItem(ShellItem(parent), 0x10 /* FILE_ATTRIBUTE_DIRECTORY */, name, null, IntPtr.Zero);
+                pi = ShellItem(parent);
+                op.NewItem(pi, 0x10 /* FILE_ATTRIBUTE_DIRECTORY */, name, null, IntPtr.Zero);
                 op.PerformOperations();
+                if (op.GetAnyOperationsAborted()) throw new Exception("Tworzenie folderu przerwane.");
             }
-            finally { Marshal.ReleaseComObject(op); }
+            finally { Release(pi); Marshal.ReleaseComObject(op); }
         }
 
         // A local path, or a shell FolderItem: MTP items (watch storage) have no parsing path that
@@ -359,6 +397,8 @@ namespace AiLimits
             [return: MarshalAs(UnmanagedType.Bool)] bool GetAnyOperationsAborted();
         }
 
-        public static void Forget(string key) => Cache.Remove(key);
+        static void Release(object o) { if (o != null && Marshal.IsComObject(o)) Marshal.ReleaseComObject(o); }
+
+        public static void Forget(string key) { lock (Cache) { Cache.Remove(key); Failed.Remove(key); } }
     }
 }
