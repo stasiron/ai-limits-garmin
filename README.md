@@ -1,151 +1,155 @@
 <p align="center">
-  <img src="docs/banner.png" alt="AI Limits for Garmin: limity Claude i Antigravity na zegarku" width="100%">
+  <img src="docs/banner.png" alt="AI Limits for Garmin: Claude and Antigravity limits on your watch" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/stasiron/ai-limits-garmin/releases/latest"><img alt="Najnowsza wersja" src="https://img.shields.io/github/v/release/stasiron/ai-limits-garmin?style=flat-square&color=2d6bf0&label=wersja"></a>
+  <a href="https://github.com/stasiron/ai-limits-garmin/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/stasiron/ai-limits-garmin?style=flat-square&color=2d6bf0&label=release"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0d12?style=flat-square&logo=windows">
-  <img alt="Garmin Connect IQ" src="https://img.shields.io/badge/Garmin-117%20modeli-0b0d12?style=flat-square&logo=garmin">
-  <a href="LICENSE"><img alt="Licencja MIT" src="https://img.shields.io/badge/licencja-MIT-ff5a1f?style=flat-square"></a>
+  <img alt="Garmin Connect IQ" src="https://img.shields.io/badge/Garmin-117%20models-0b0d12?style=flat-square&logo=garmin">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ff5a1f?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <b>Ile zostało Ci z limitów Claude i Antigravity?</b> Zerkasz na zegarek i wiesz.<br>
-  Okno 5-godzinne i limit tygodniowy dla obu usług. Bez zużywania tokenów i bez programowania.
+  <b>How much of your Claude and Antigravity limits is left?</b> Glance at your watch and you know.<br>
+  The 5-hour window and the weekly limit for both services. No tokens used and no coding needed.
 </p>
 
 <p align="center">
-  <a href="https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe"><b>⬇&nbsp; Pobierz AILimitsAgent.exe</b></a>
-  &nbsp;·&nbsp; jeden plik, 1,7&nbsp;MB, bez instalacji
+  <a href="https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe"><b>⬇&nbsp; Download AILimitsAgent.exe</b></a>
+  &nbsp;·&nbsp; one file, 1.7&nbsp;MB, no installation
 </p>
+
+<p align="center"><i><a href="README.pl.md">Polska wersja README</a></i></p>
 
 <br>
 
 <p align="center">
-  <img src="docs/showcase.png" alt="Glance, aplikacja i tarcza AI Limits na Garmin Forerunner 965" width="100%">
+  <img src="docs/showcase.png" alt="AI Limits glance, app and watch face on a Garmin Forerunner 965" width="100%">
 </p>
 
-## Co dostajesz
+> The watch app is in English and Polish. The Windows desktop program is in Polish, and some README images show the Polish UI.
+
+## What you get
 
 |  |  |
 |---|---|
-| **Glance** | Jedno przewinięcie od tarczy: `CL 24% 12%` i `AG 8% 20%`. |
-| **Aplikacja** | Paski dla obu usług, czas do resetu i wiek danych. Przycisk START odświeża dane. |
-| **Tarcza AI Limits Face** | Analogowa tarcza z łukami: pomarańczowy dla Claude, niebieski dla Antigravity. Pokazuje okno 5h albo limit tygodniowy. |
-| **Komplikacje** | Cztery wartości do własnych tarcz (Face It), na zegarkach z Connect IQ 4.2+. |
-| **Program na komputer** | Odczytuje limity, wysyła je na zegarek i wgrywa aplikację przez USB jednym kliknięciem. |
+| **Glance** | One scroll away from the watch face: `CL 24% 12%` and `AG 8% 20%`. |
+| **App** | Bars for both services, time until reset and data age. START refreshes the data. |
+| **AI Limits Face** | An analog watch face with arcs: orange for Claude, blue for Antigravity. Shows the 5-hour window or the weekly limit. |
+| **Complications** | Four values for your own watch faces (Face It), on watches with Connect IQ 4.2+. |
+| **Desktop program** | Reads the limits, sends them to the watch and installs the app over USB in one click. |
 
-## Instalacja w 3 krokach
+## Install in 3 steps
 
-> Potrzebujesz komputera z Windows 10/11, kabla USB do zegarka i zalogowanego na tym komputerze **Claude Code** i/lub **Antigravity**.
+> You need a Windows 10/11 computer, a USB cable for the watch, and **Claude Code** and/or **Antigravity** signed in on that computer.
 
-**1. Pobierz i uruchom [`AILimitsAgent.exe`](https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe).**
-Program od razu zaczyna odczytywać limity i sam włącza się razem z Windows.
+**1. Download and run [`AILimitsAgent.exe`](https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe).**
+The program starts reading your limits right away and starts with Windows.
 
-**2. Podłącz zegarek kablem USB** i odblokuj go. Program sam rozpozna model.
+**2. Connect the watch with the USB cable** and unlock it. The program detects the model.
 
-**3. Kliknij „Wgraj aplikację na zegarek”** i odłącz zegarek.
-Program wgrywa aplikację, tarczę i Twój kod parowania. Zegarek instaluje je kilka sekund po odłączeniu kabla. Tarczę wybierzesz w ustawieniach wyglądu zegarka, a glance dodasz na liście glance'ów.
+**3. Click "Wgraj aplikację na zegarek" (Install app on watch)** and disconnect the watch.
+The program copies the app, the watch face and your pairing code. The watch installs them a few seconds after you unplug the cable. Pick the watch face in the watch's appearance settings and add the glance to your glance list.
 
-To wszystko. Dane docierają przez telefon z aplikacją Garmin Connect, więc telefon musi być w pobliżu zegarka.
+That's it. Data reaches the watch through your phone with the Garmin Connect app, so the phone must be near the watch.
 
 <p align="center">
-  <img src="docs/desktop.png" alt="Okno programu AI Limits Agent z wykrytym zegarkiem Forerunner 965" width="88%">
+  <img src="docs/desktop.png" alt="AI Limits Agent window with a detected Forerunner 965" width="88%">
 </p>
 
 <details>
-<summary><b>Co jest w oknie programu</b></summary>
+<summary><b>What the program window contains</b></summary>
 
-- **Włącz / Wyłącz**: zatrzymuje albo wznawia wysyłanie danych.
-- **Sprawdzaj co … min**: jak często program odczytuje limity (1–60 min).
-- **Uruchamiaj razem z Windows**: domyślnie włączone.
-- **Limity**: aktualne procenty, czas do resetu i wiek odczytu.
-- **Wgraj aplikację na zegarek**: aplikacja, tarcza i kod parowania naraz.
-- **Podepnij kod parowania**: wgrywa sam kod, np. po kliknięciu *Nowy kod…*.
+- **On / Off**: pauses or resumes sending data.
+- **Check every … min**: how often the program reads the limits (1–60 min).
+- **Start with Windows**: on by default.
+- **Limits**: current percentages, time until reset and age of the reading.
+- **Install app on watch**: app, watch face and pairing code at once.
+- **Attach pairing code**: copies only the code, for example after clicking *New code…*.
 
-Zamknięcie okna nie wyłącza programu. Działa dalej jako ikona obok zegara systemowego. Całkiem zamkniesz go prawym kliknięciem na ikonie i opcją *Zakończ*.
+Closing the window does not stop the program. It keeps running as an icon next to the system clock. To quit completely, right-click the icon and choose *Zakończ* (Quit).
 </details>
 
 <details>
-<summary><b>Windows ostrzega przed uruchomieniem pliku</b></summary>
+<summary><b>Windows warns before running the file</b></summary>
 
-Plik nie jest podpisany płatnym certyfikatem, więc przy pierwszym uruchomieniu może pojawić się „System Windows ochronił komputer”. Kliknij *Więcej informacji → Uruchom mimo to*.
+The file is not signed with a paid certificate, so on first run you may see "Windows protected your PC". Click *More info → Run anyway*.
 
-Autentyczność pliku sprawdzisz w PowerShellu poleceniem `Get-FileHash AILimitsAgent.exe`. Wynik musi się zgadzać z sumą SHA-256 w [opisie wydania](https://github.com/stasiron/ai-limits-garmin/releases/latest).
+To check the file is genuine, run `Get-FileHash AILimitsAgent.exe` in PowerShell. The result must match the SHA-256 checksum in the [release notes](https://github.com/stasiron/ai-limits-garmin/releases/latest).
 </details>
 
 <details>
-<summary><b>macOS, Linux i wersja ze sklepu Connect IQ</b></summary>
+<summary><b>macOS, Linux and the Connect IQ store version</b></summary>
 
-- **macOS / Linux**: zainstaluj [Node.js](https://nodejs.org) 18+ i uruchom `node agent/ai-limits.mjs setup`. Pokaże kod parowania, a agent będzie startował z systemem. Odinstalowanie: `node agent/ai-limits.mjs uninstall`.
-- **Sklep Connect IQ** (gdy aplikacja będzie opublikowana): zainstaluj aplikację ze sklepu. Potem w Garmin Connect wejdź w *Urządzenie → Aplikacje Connect IQ → AI Limits → Ustawienia* i wklej kod z przycisku *Kopiuj*.
+- **macOS / Linux**: install [Node.js](https://nodejs.org) 18+ and run `node agent/ai-limits.mjs setup`. It shows a pairing code, and the agent starts with the system. To uninstall: `node agent/ai-limits.mjs uninstall`.
+- **Connect IQ store** (once the app is published): install the app from the store. Then in Garmin Connect go to *Device → Connect IQ Apps → AI Limits → Settings* and paste the code from the *Copy* button.
 </details>
 
-## Jak to działa
+## How it works
 
 <p align="center">
-  <img src="docs/how-it-works.png" alt="Komputer, ntfy.sh, telefon, zegarek" width="100%">
+  <img src="docs/how-it-works.png" alt="Computer, ntfy.sh, phone, watch" width="100%">
 </p>
 
-Program na komputerze odczytuje Twoje limity i wysyła kilka liczb do skrzynki w darmowej usłudze [ntfy.sh](https://ntfy.sh). Nazwa skrzynki to losowy **kod parowania**, który działa jak hasło. Zegarek co 30 minut pobiera z niej ok. 60 bajtów przez telefon.
+The desktop program reads your limits and sends a few numbers to a topic on the free [ntfy.sh](https://ntfy.sh) service. The topic name is a random **pairing code** that acts as a password. Every 30 minutes the watch fetches about 60 bytes from it through the phone.
 
-### Skąd dane, bez zużycia tokenów
+### Where the data comes from, with no token use
 
-| Usługa | Źródło | Tokeny |
+| Service | Source | Tokens |
 |---|---|:---:|
-| **Claude** | Ten sam endpoint co komenda `/usage` w Claude Code, z Twoim istniejącym logowaniem. Gdy token wygaśnie, program uruchamia oficjalne `claude -p "/usage"`. To komenda lokalna, bez tury modelu, i to ona odświeża logowanie. Program nigdy nie odświeża tokenu sam. | **0** |
-| **Antigravity** | Lokalny serwer Antigravity na `127.0.0.1`, czyli te same dane co jego panel limitów. | **0** |
+| **Claude** | The same endpoint as the `/usage` command in Claude Code, using your existing sign-in. When the token expires, the program runs the official `claude -p "/usage"`. This is a local command with no model turn, and it refreshes the sign-in. The program never refreshes the token itself. | **0** |
+| **Antigravity** | Antigravity's local server on `127.0.0.1`, the same data as its limits panel. | **0** |
 
-Oba źródła są wewnętrzne i nieudokumentowane, więc przyszła aktualizacja Claude Code albo Antigravity może je zmienić. Antigravity musi być uruchomione, żeby jego dane się odświeżały. Wiek danych widać na zegarku przy każdej usłudze.
+Both sources are internal and undocumented, so a future Claude Code or Antigravity update may change them. Antigravity must be running for its data to refresh. The watch shows the data age for each service.
 
-### Bateria
+### Battery
 
-- **Zegarek** nie używa timerów ani czujników. Jedno pobranie w tle co 15, 30 albo 60 minut. Po minięciu czasu resetu okno samo pokazuje 0%, bez pobierania danych.
-- **Tarcza** odświeża się raz na minutę. Sekundnik pojawia się tylko po podniesieniu ręki, a na ekranach AMOLED w trybie Always-On zostają same obrysy.
+- **The watch** uses no timers or sensors. One background fetch every 15, 30 or 60 minutes. After the reset time passes, the window shows 0% without fetching data.
+- **The watch face** refreshes once a minute. The second hand appears only when you raise your wrist, and on AMOLED screens in Always-On mode only outlines remain.
 
-### Prywatność i bezpieczeństwo
+### Privacy and security
 
-- Na zewnątrz trafiają tylko liczby: procenty, czasy resetu i czasy odczytu. Nigdy tokeny, hasła ani adresy e-mail.
-- Token Claude jest wysyłany wyłącznie do `api.anthropic.com`.
-- Kod parowania ma ok. 82 bity losowości. Przycisk *Nowy kod…* w każdej chwili odcina stare urządzenia.
-- Możesz użyć własnego serwera ntfy (`node agent/ai-limits.mjs setup --server https://twoj-ntfy`).
+- Only numbers leave your computer: percentages, reset times and reading times. Never tokens, passwords or email addresses.
+- The Claude token is sent only to `api.anthropic.com`.
+- The pairing code has about 82 bits of randomness. The *New code…* button cuts off old devices at any time.
+- You can use your own ntfy server (`node agent/ai-limits.mjs setup --server https://your-ntfy`).
 
-## Odinstalowanie
+## Uninstalling
 
-- **Komputer:** odznacz *Uruchamiaj razem z Windows*, wybierz *Zakończ* z ikony przy zegarze i usuń plik `.exe`. Ustawienia są w `%USERPROFILE%\.ai-limits-garmin`.
-- **Zegarek:** usuń aplikację i tarczę z menu zegarka.
+- **Computer:** untick *Start with Windows*, choose *Zakończ* (Quit) from the tray icon and delete the `.exe` file. Settings are in `%USERPROFILE%\.ai-limits-garmin`.
+- **Watch:** remove the app and the watch face from the watch menu.
 
-## Dla programistów
+## For developers
 
 <details>
-<summary><b>Struktura repozytorium i budowanie</b></summary>
+<summary><b>Repository structure and building</b></summary>
 
-| Folder | Zawartość |
+| Folder | Contents |
 |---|---|
-| `desktop/` | Program na Windows (C# WinForms, .NET Framework 4.8 wbudowany w Windows) |
-| `garmin/` | Aplikacja zegarka: glance, widok pełny, komplikacje |
-| `face/` | Tarcza AI Limits Face |
-| `shared/` | Wspólny kod zegarka: pobieranie, pamięć, usługa w tle |
-| `agent/` | Agent Node.js dla macOS i Linuxa |
-| `tools/` | Skrypty budujące |
+| `desktop/` | Windows program (C# WinForms, .NET Framework 4.8, built into Windows) |
+| `garmin/` | Watch app: glance, full view, complications |
+| `face/` | AI Limits Face watch face |
+| `shared/` | Shared watch code: fetching, storage, background service |
+| `agent/` | Node.js agent for macOS and Linux |
+| `tools/` | Build scripts |
 
-Wymagania: [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) 7+, .NET SDK, Python 3 z Pillow. Klucz deweloperski:
+Requirements: [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) 7+, .NET SDK, Python 3 with Pillow. Developer key:
 ```
 openssl genrsa -out key.pem 4096 && openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out ~/.ciq/developer_key.der -nocrypt
 ```
-Budowanie programu na Windows razem z plikami zegarka dla wszystkich modeli:
+Build the Windows program together with the watch files for all models:
 ```
-python tools/build-watch-bundle.py     # desktop/watch-bundle.zip (wbudowywany w .exe)
+python tools/build-watch-bundle.py     # desktop/watch-bundle.zip (embedded in the .exe)
 dotnet build desktop -c Release        # desktop/bin/Release/net48/AILimitsAgent.exe
 ```
-Paczki do sklepu Connect IQ:
+Connect IQ store packages:
 ```
 monkeyc -e -r -f garmin/monkey.jungle -o garmin/bin/AiLimits.iq -y ~/.ciq/developer_key.der
 monkeyc -e -r -f face/monkey.jungle -o face/bin/AiLimitsFace.iq -y ~/.ciq/developer_key.der
 ```
-Inne narzędzia: `tools/gen-products.py` odświeża listę zegarków po aktualizacji SDK, `tools/make-readme-art.py` generuje grafiki README, a `tools/build-personal.ps1` buduje pojedynczy plik do testów.
+Other tools: `tools/gen-products.py` refreshes the watch list after an SDK update, `tools/make-readme-art.py` generates the README images, and `tools/build-personal.ps1` builds a single file for testing.
 </details>
 
-## Licencja
+## License
 
-[MIT](LICENSE). Projekt nie jest powiązany z Anthropic, Google ani Garmin. Nazwy i znaki należą do ich właścicieli.
+[MIT](LICENSE). This project is not affiliated with Anthropic, Google or Garmin. Names and trademarks belong to their owners.
