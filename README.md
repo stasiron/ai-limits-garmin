@@ -21,7 +21,7 @@ Potrzebujesz: komputera z Windows 10/11 i zalogowanego **Claude Code** (poleceni
 - pole **Uruchamiaj razem z Windows** (domyślnie zaznaczone),
 - aktualne limity i **kod parowania** z przyciskiem *Kopiuj*.
 
-Zamknięcie okna nie wyłącza agenta, bo działa dalej w zasobniku obok zegara. Całkiem wyłączysz go przez prawy klik na ikonie → *Zakończ*. Windows może przy pierwszym uruchomieniu pokazać „System Windows ochronił komputer”, bo plik nie jest podpisany. Wtedy kliknij *Więcej informacji → Uruchom mimo to*.
+Zamknięcie okna nie wyłącza agenta, bo działa dalej w zasobniku obok zegara. Całkiem wyłączysz go przez prawy klik na ikonie → *Zakończ*. Windows może przy pierwszym uruchomieniu pokazać „System Windows ochronił komputer”, bo plik nie jest podpisany. Wtedy kliknij *Więcej informacji → Uruchom mimo to*. Jeśli chcesz mieć pewność, że plik pochodzi z tego repozytorium, porównaj jego sumę SHA-256 z tą podaną w opisie wydania: `Get-FileHash AILimitsAgent.exe`.
 
 ![Okno AI Limits Agent](screenshot-agent.png)
 

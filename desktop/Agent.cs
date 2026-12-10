@@ -214,7 +214,7 @@ namespace AiLimits
         {
             try
             {
-                var psi = new ProcessStartInfo("cmd.exe", "/d /s /c claude -p /usage --output-format json")
+                var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /s /c claude -p /usage --output-format json")
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
                 foreach (var k in psi.EnvironmentVariables.Keys.Cast<string>().ToList())
                     if (Regex.IsMatch(k, "^CLAUDE_?CODE|^CLAUDECODE$|^ANTHROPIC_BASE_URL$", RegexOptions.IgnoreCase)) psi.EnvironmentVariables.Remove(k);
@@ -326,7 +326,7 @@ namespace AiLimits
 
         static IEnumerable<int> ListeningPorts(int pid)
         {
-            var psi = new ProcessStartInfo("netstat", "-ano -p TCP") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "netstat.exe"), "-ano -p TCP") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
             string o;
             using (var p = Process.Start(psi)) { o = p.StandardOutput.ReadToEnd(); p.WaitForExit(10000); }
             foreach (var line in o.Split('\n'))

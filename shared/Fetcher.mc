@@ -98,6 +98,9 @@ class Fetcher {
             if (v == null) {
                 return null;
             }
+            if ((i == 3 || i == 5 || i == 8 || i == 10) && (v < -1 || v > 100)) {
+                return null;
+            }
             out.add(v);
         }
         return out;

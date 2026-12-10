@@ -24,6 +24,8 @@ const STATUSLINE = path.join(DIR, 'claude-statusline.json'); // written only by 
 const LOCK = path.join(DIR, 'agent.pid');      // running agent ("run")
 const CYCLE_LOCK = path.join(DIR, 'cycle.lock'); // serializes cycles (run / once / setup)
 const SELF = fileURLToPath(import.meta.url);
+const SYS32 = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+const PWSH = path.join(SYS32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
 const TICK_MS = 5 * 60e3;          // agent cycle
 const CLAUDE_API_EVERY = 10 * 60;  // s, gentle polling of the usage endpoint
@@ -148,7 +150,7 @@ async function claudeUsageCommand() {
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (/^CLAUDE_?CODE|^CLAUDECODE$|^ANTHROPIC_BASE_URL$/.test(k)) delete env[k];
   const args = ['-p', '/usage', '--output-format', 'json'];
-  const [cmd, argv] = process.platform === 'win32' ? ['cmd.exe', ['/d', '/s', '/c', 'claude', ...args]] : ['claude', args];
+  const [cmd, argv] = process.platform === 'win32' ? [path.join(SYS32, 'cmd.exe'), ['/d', '/s', '/c', 'claude', ...args]] : ['claude', args];
   const out = await new Promise(res => execFile(cmd, argv, { timeout: 60000, windowsHide: true, env, maxBuffer: 4e6 },
     (err, o) => res(err ? '' : String(o))));
   try {
@@ -189,7 +191,7 @@ let agCache = null; // { port, csrf, pid }
 async function agProcesses() {
   const list = [];
   if (process.platform === 'win32') {
-    const out = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    const out = await run(PWSH, ['-NoProfile', '-NonInteractive', '-Command',
       "Get-CimInstance Win32_Process -Filter \"Name like 'language_server%'\" | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress"]);
     let arr = []; try { arr = JSON.parse(out || '[]'); } catch { /* none */ }
     for (const p of [].concat(arr)) if (p?.CommandLine) list.push({ pid: p.ProcessId, cmd: p.CommandLine });
@@ -404,7 +406,7 @@ function readFileSafe(f) { try { return fs.readFileSync(f, 'utf8'); } catch { re
 async function commandLine(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return '';
   if (process.platform === 'win32') {
-    return (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    return (await run(PWSH, ['-NoProfile', '-NonInteractive', '-Command',
       `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`])).trim();
   }
   return (await run('ps', ['-o', 'command=', '-p', String(pid)])).trim();
@@ -435,6 +437,12 @@ function show(st) {
 }
 
 // ---------------- main ----------------
+
+// Child programs (claude, powershell) must never be picked up from the folder the agent was
+// started in (e.g. Downloads): work from our own data folder and disable the cwd lookup.
+fs.mkdirSync(DIR, { recursive: true });
+process.chdir(DIR);
+process.env.NoDefaultCurrentDirectoryInExePath = '1';
 
 const [cmd = 'help', ...args] = process.argv.slice(2);
 const cfg = cmd === 'statusline' ? null : loadConfig();

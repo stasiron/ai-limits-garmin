@@ -15,6 +15,11 @@ namespace AiLimits
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\AILimitsAgent.Show"))
             {
                 if (!first) { show.Set(); return; }
+                // Child programs (claude, netstat) must never be picked up from the folder the exe was
+                // started in (e.g. Downloads): work from our own data folder, disable the cwd lookup.
+                System.IO.Directory.CreateDirectory(Agent.Dir);
+                Environment.CurrentDirectory = Agent.Dir;
+                Environment.SetEnvironmentVariable("NoDefaultCurrentDirectoryInExePath", "1");
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 var form = new MainForm(args.Contains("--minimized"));
