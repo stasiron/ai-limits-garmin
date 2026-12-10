@@ -124,7 +124,7 @@ namespace AiLimits
                 dynamic folder = Folder(garmin);
                 dynamic xml = folder == null ? null : Child(folder, "GarminDevice.xml");
                 if (xml == null) return null;
-                ShellCopy((string)xml.Path, tmp, "GarminDevice.xml");
+                ShellCopy((object)xml, tmp, "GarminDevice.xml");
                 var s = File.ReadAllText(local);
                 var pn = Regex.Match(s, @"<PartNumber>\s*([^<\s]+)\s*</PartNumber>").Groups[1].Value;
                 var name = Regex.Match(s, @"<Description>\s*([^<]+?)\s*</Description>").Groups[1].Value;
@@ -151,10 +151,9 @@ namespace AiLimits
             try
             {
                 dynamic apps = Child(Folder(w.GarminPath), "APPS") ?? throw new Exception("Na zegarku brak folderu GARMIN\\APPS.");
-                string appsPath = apps.Path;
                 dynamic settings = Child(apps.GetFolder, "SETTINGS");
-                if (settings == null) { ShellNewFolder(appsPath, "SETTINGS"); settings = Child(Folder(appsPath), "SETTINGS"); }
-                string settingsPath = settings?.Path ?? throw new Exception("Nie udało się utworzyć GARMIN\\APPS\\SETTINGS.");
+                if (settings == null) { ShellNewFolder((object)apps, "SETTINGS"); settings = Child(apps.GetFolder, "SETTINGS"); }
+                if (settings == null) throw new Exception("Nie udało się utworzyć folderu SETTINGS na zegarku.");
 
                 foreach (var k in kinds)
                 {
@@ -162,7 +161,7 @@ namespace AiLimits
                     var name = FileName(k);
                     var set = Path.Combine(tmp, name + ".SET");
                     File.WriteAllBytes(set, SettingsFile(k, pairCode, server));
-                    ShellCopy(set, settingsPath, name + ".SET");
+                    ShellCopy(set, (object)settings, name + ".SET");
                     if (programs)
                     {
                         var prg = Path.Combine(tmp, name + ".PRG");
@@ -171,7 +170,7 @@ namespace AiLimits
                             var e = z.GetEntry((k == Kind.App ? "garmin/" : "face/") + w.Model + ".prg") ?? throw new Exception("Brak pliku dla " + w.Model);
                             e.ExtractToFile(prg, true);
                         }
-                        ShellCopy(prg, appsPath, name + ".PRG");
+                        ShellCopy(prg, (object)apps, name + ".PRG");
                     }
                 }
             }
@@ -267,7 +266,7 @@ namespace AiLimits
 
         // Synchronous copy through IFileOperation: works for MTP devices and drives alike and
         // replaces an existing file without asking.
-        static void ShellCopy(string src, string destFolder, string newName)
+        static void ShellCopy(object src, object destFolder, string newName)
         {
             var op = (IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3ad05575-8857-4850-9277-11b85bdb8e09")));
             try
@@ -280,7 +279,7 @@ namespace AiLimits
             finally { Marshal.ReleaseComObject(op); }
         }
 
-        static void ShellNewFolder(string parent, string name)
+        static void ShellNewFolder(object parent, string name)
         {
             var op = (IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3ad05575-8857-4850-9277-11b85bdb8e09")));
             try
@@ -292,13 +291,35 @@ namespace AiLimits
             finally { Marshal.ReleaseComObject(op); }
         }
 
-        static IShellItem ShellItem(string parsingPath)
+        // A local path, or a shell FolderItem: MTP items (watch storage) have no parsing path that
+        // SHCreateItemFromParsingName accepts, so those go through their ID list instead.
+        static IShellItem ShellItem(object o)
         {
             var iid = typeof(IShellItem).GUID;
-            int hr = SHCreateItemFromParsingName(parsingPath, IntPtr.Zero, ref iid, out var item);
-            if (hr != 0) throw new Exception("Nie znaleziono: " + parsingPath + " (0x" + hr.ToString("X8") + ")");
-            return item;
+            IShellItem item;
+            int hr;
+            if (o is string path)
+            {
+                hr = SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out item);
+                if (hr != 0) throw new Exception("Nie znaleziono: " + path + " (0x" + hr.ToString("X8") + ")");
+                return item;
+            }
+            hr = SHGetIDListFromObject(o, out var pidl);
+            if (hr != 0) throw new Exception("Nie można odczytać elementu zegarka (0x" + hr.ToString("X8") + ")");
+            try
+            {
+                hr = SHCreateItemFromIDList(pidl, ref iid, out item);
+                if (hr != 0) throw new Exception("Nie można otworzyć elementu zegarka (0x" + hr.ToString("X8") + ")");
+                return item;
+            }
+            finally { Marshal.FreeCoTaskMem(pidl); }
         }
+
+        [DllImport("shell32.dll")]
+        static extern int SHGetIDListFromObject([MarshalAs(UnmanagedType.IUnknown)] object punk, out IntPtr ppidl);
+
+        [DllImport("shell32.dll")]
+        static extern int SHCreateItemFromIDList(IntPtr pidl, ref Guid riid, out IShellItem ppv);
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         static extern int SHCreateItemFromParsingName(string pszPath, IntPtr pbc, ref Guid riid, out IShellItem ppv);
