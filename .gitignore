@@ -5,3 +5,5 @@ desktop/obj/
 dist/
 *.der
 *.pem
+desktop/watch-build/
+desktop/watch-bundle.zip

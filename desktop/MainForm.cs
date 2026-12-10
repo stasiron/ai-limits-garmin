@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Drawing.Drawing2D;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -56,7 +58,12 @@ namespace AiLimits
         long _nextRun;
         bool _exiting, _balloonShown;
 
-        Button _toggle, _checkNow;
+        Button _toggle, _checkNow, _install, _pair;
+        Label _watchName, _watchInfo, _watchResult;
+        CheckBox _wantApp, _wantFace;
+        WatchDevice _watch;
+        int _scanTick;
+        bool _installing;
         Label _status, _claudeErr, _agErr;
         NumericUpDown _interval;
         CheckBox _autostart;
@@ -76,7 +83,7 @@ namespace AiLimits
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(460, 640);
+            ClientSize = new Size(900, 560);
 
             BuildUi();
             _agent.Log += s => BeginInvokeSafe(() => AddLog(s));
@@ -96,6 +103,9 @@ namespace AiLimits
             }
             _interval.ValueChanged += (s, e) => { _agent.IntervalMin = (int)_interval.Value; _agent.Save(); Schedule(0); };
             _autostart.CheckedChanged += (s, e) => SetAutostart(_autostart.Checked);
+            _wantApp.CheckedChanged += (s, e) => RefreshWatch();
+            _wantFace.CheckedChanged += (s, e) => RefreshWatch();
+            RefreshWatch();
 
             SetupTray();
             RefreshView();
@@ -123,36 +133,63 @@ namespace AiLimits
 
         void BuildUi()
         {
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(18, 14, 18, 14), AutoScroll = true };
-            Controls.Add(root);
+            var cols = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(8, 6, 8, 6) };
+            cols.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            cols.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            cols.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Controls.Add(cols);
+            var left = Column(); var right = Column();
+            cols.Controls.Add(left, 0, 0); cols.Controls.Add(right, 1, 0);
 
-            root.Controls.Add(new Label { Text = "AI Limits Agent", Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Margin = new Padding(0, 0, 0, 0) });
-            root.Controls.Add(new Label { Text = "Wysyła limity Claude i Antigravity na zegarek Garmin.\nNie zużywa tokenów.", ForeColor = Muted, AutoSize = true, Margin = new Padding(0, 2, 0, 12) });
+            // ----- left: agent -----
+            left.Controls.Add(new Label { Text = "AI Limits Agent", Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Margin = new Padding(0) });
+            left.Controls.Add(new Label { Text = "Wysyła limity Claude i Antigravity na zegarek Garmin.\nNie zużywa tokenów.", ForeColor = Muted, AutoSize = true, Margin = new Padding(0, 2, 0, 12) });
 
             _toggle = new Button { Height = 46, Dock = DockStyle.Top, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 11f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, 6) };
             _toggle.FlatAppearance.BorderSize = 0;
             _toggle.Click += (s, e) => SetEnabled(!_agent.Enabled);
-            root.Controls.Add(_toggle);
+            left.Controls.Add(_toggle);
             _status = new Label { AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 0, 0, 10) };
-            root.Controls.Add(_status);
+            left.Controls.Add(_status);
 
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 2) };
             row.Controls.Add(new Label { Text = "Sprawdzaj co", AutoSize = true, Margin = new Padding(0, 6, 6, 0) });
             _interval = new NumericUpDown { Minimum = 1, Maximum = 60, Width = 60 };
             row.Controls.Add(_interval);
             row.Controls.Add(new Label { Text = "min", AutoSize = true, Margin = new Padding(6, 6, 0, 0) });
-            root.Controls.Add(row);
+            left.Controls.Add(row);
             _autostart = new CheckBox { Text = "Uruchamiaj razem z Windows", AutoSize = true, Margin = new Padding(0, 4, 0, 12) };
-            root.Controls.Add(_autostart);
+            left.Controls.Add(_autostart);
 
-            root.Controls.Add(Section("Claude", Orange));
-            for (int k = 0; k < 2; k++) root.Controls.Add(LimitRow(k, k == 0 ? "Okno 5h" : "Tydzień", Orange));
-            _claudeErr = ErrLabel(); root.Controls.Add(_claudeErr);
-            root.Controls.Add(Section("Antigravity", Blue));
-            for (int k = 2; k < 4; k++) root.Controls.Add(LimitRow(k, k == 2 ? "Okno 5h" : "Tydzień", Blue));
-            _agErr = ErrLabel(); root.Controls.Add(_agErr);
+            left.Controls.Add(Section("Claude", Orange));
+            for (int k = 0; k < 2; k++) left.Controls.Add(LimitRow(k, k == 0 ? "Okno 5h" : "Tydzień", Orange));
+            _claudeErr = ErrLabel(); left.Controls.Add(_claudeErr);
+            left.Controls.Add(Section("Antigravity", Blue));
+            for (int k = 2; k < 4; k++) left.Controls.Add(LimitRow(k, k == 2 ? "Okno 5h" : "Tydzień", Blue));
+            _agErr = ErrLabel(); left.Controls.Add(_agErr);
+            _checkNow = new Button { Text = "Sprawdź teraz", AutoSize = true, Margin = new Padding(0, 8, 0, 0) };
+            _checkNow.Click += (s, e) => RunNow(true);
+            left.Controls.Add(_checkNow);
 
-            root.Controls.Add(new Label { Text = "Kod parowania (wklej w Garmin Connect → AI Limits → Ustawienia)", AutoSize = true, Margin = new Padding(0, 10, 0, 4) });
+            // ----- right: watch -----
+            right.Controls.Add(new Label { Text = "Zegarek", Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Margin = new Padding(0) });
+            right.Controls.Add(new Label { Text = "Podłącz zegarek do komputera kablem USB.", ForeColor = Muted, AutoSize = true, Margin = new Padding(0, 2, 0, 12) });
+            var card = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Top, AutoSize = true, BackColor = Color.FromArgb(246, 246, 249), Padding = new Padding(12, 10, 12, 10), Margin = new Padding(0, 0, 0, 10) };
+            _watchName = new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 11f), Margin = new Padding(0, 0, 0, 2) };
+            _watchInfo = new Label { AutoSize = true, ForeColor = Muted, MaximumSize = new Size(380, 0), Margin = new Padding(0, 0, 0, 8) };
+            _wantApp = new CheckBox { Text = "Aplikacja i glance „AI Limits”", AutoSize = true, Checked = true, BackColor = card.BackColor };
+            _wantFace = new CheckBox { Text = "Tarcza zegarka „AI Limits Face”", AutoSize = true, Checked = true, BackColor = card.BackColor, Margin = new Padding(3, 0, 3, 8) };
+            _install = new Button { Text = "Wgraj aplikację na zegarek", Height = 42, Dock = DockStyle.Top, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 10.5f), Cursor = Cursors.Hand, BackColor = Blue, ForeColor = Color.White, Margin = new Padding(0, 0, 0, 6) };
+            _install.FlatAppearance.BorderSize = 0;
+            _install.Click += (s, e) => InstallToWatch(true);
+            _pair = new Button { Text = "Podepnij kod parowania", Height = 34, Dock = DockStyle.Top, Cursor = Cursors.Hand, Margin = new Padding(0) };
+            _pair.Click += (s, e) => InstallToWatch(false);
+            foreach (Control c in new Control[] { _watchName, _watchInfo, _wantApp, _wantFace, _install, _pair }) card.Controls.Add(c);
+            right.Controls.Add(card);
+            _watchResult = new Label { AutoSize = true, MaximumSize = new Size(400, 0), Margin = new Padding(0, 0, 0, 10) };
+            right.Controls.Add(_watchResult);
+
+            right.Controls.Add(new Label { Text = "Kod parowania", Font = new Font("Segoe UI Semibold", 10.5f), AutoSize = true, Margin = new Padding(0, 0, 0, 4) });
             var codeRow = new TableLayoutPanel { ColumnCount = 3, AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0) };
             codeRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             codeRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -163,15 +200,15 @@ namespace AiLimits
             var renew = new Button { Text = "Nowy kod…", AutoSize = true };
             renew.Click += (s, e) => NewCode();
             codeRow.Controls.Add(_code, 0, 0); codeRow.Controls.Add(copy, 1, 0); codeRow.Controls.Add(renew, 2, 0);
-            root.Controls.Add(codeRow);
+            right.Controls.Add(codeRow);
+            right.Controls.Add(new Label { Text = "Wgrywa się na zegarek automatycznie. Ręcznie potrzebny tylko dla wersji ze sklepu Connect IQ (Garmin Connect → aplikacja → Ustawienia).", ForeColor = Muted, Font = new Font("Segoe UI", 8.5f), AutoSize = true, MaximumSize = new Size(400, 0), Margin = new Padding(0, 4, 0, 10) });
 
-            _checkNow = new Button { Text = "Sprawdź teraz", AutoSize = true, Margin = new Padding(0, 12, 0, 6) };
-            _checkNow.Click += (s, e) => RunNow(true);
-            root.Controls.Add(_checkNow);
-
-            _log = new ListBox { Height = 90, Dock = DockStyle.Top, IntegralHeight = false, Font = new Font("Consolas", 8.5f), ForeColor = Muted, BorderStyle = BorderStyle.FixedSingle };
-            root.Controls.Add(_log);
+            _log = new ListBox { Height = 70, Dock = DockStyle.Top, IntegralHeight = false, Font = new Font("Consolas", 8.5f), ForeColor = Muted, BorderStyle = BorderStyle.FixedSingle };
+            right.Controls.Add(_log);
         }
+
+        static TableLayoutPanel Column() =>
+            new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(12, 8, 12, 8), AutoScroll = true };
 
         Control Section(string title, Color c) =>
             new Label { Text = title, Font = new Font("Segoe UI Semibold", 10.5f), ForeColor = c, AutoSize = true, Margin = new Padding(0, 4, 0, 2) };
@@ -255,6 +292,8 @@ namespace AiLimits
 
         void Tick()
         {
+            // Look for a connected watch every 3 s while the window is open.
+            if (Visible && !_installing && ++_scanTick % 3 == 1) ScanWatch();
             if (_agent.Enabled && !_agent.Busy && Agent.Now >= _nextRun) RunNow(false);
             RefreshView();
         }
@@ -270,6 +309,89 @@ namespace AiLimits
             RefreshView();
         }
 
+        // ---------------- watch (USB) ----------------
+
+        void ScanWatch()
+        {
+            WatchDevice w = null;
+            try { w = Watch.Find().FirstOrDefault(); } catch { }
+            if (w?.Key != _watch?.Key)
+            {
+                _watch = w;
+                if (w != null) AddLog(DateTime.Now.ToString("HH:mm:ss") + "  podłączono: " + w.Name + (w.Model == null ? " (nieobsługiwany)" : ""));
+                _watchResult.Text = "";
+            }
+            RefreshWatch();
+        }
+
+        void RefreshWatch()
+        {
+            var w = _watch;
+            bool ok = w?.Model != null;
+            _watchName.Text = w == null ? "Nie wykryto zegarka" : w.Name;
+            _watchName.ForeColor = w == null ? Muted : Color.FromArgb(30, 30, 36);
+            _watchInfo.Text = w == null
+                ? "Podłącz zegarek kablem USB i odblokuj go. Wykrywanie działa samo."
+                : ok ? "Gotowy do wgrania. Kod parowania wgra się razem z aplikacją."
+                     : "Ten model nie obsługuje aplikacji Connect IQ albo nie jest jeszcze na liście (" + w.PartNumber + ").";
+            _wantApp.Enabled = ok && Watch.Supports(w.Model, Watch.Kind.App);
+            _wantFace.Enabled = ok && Watch.Supports(w.Model, Watch.Kind.Face);
+            bool any = (_wantApp.Enabled && _wantApp.Checked) || (_wantFace.Enabled && _wantFace.Checked);
+            _install.Enabled = _pair.Enabled = ok && any && !_installing;
+            _install.BackColor = _install.Enabled ? Blue : Color.FromArgb(200, 205, 215);
+        }
+
+        async void InstallToWatch(bool programs)
+        {
+            var w = _watch;
+            if (w?.Model == null || _installing) return;
+            var kinds = new List<Watch.Kind>();
+            if (_wantApp.Enabled && _wantApp.Checked) kinds.Add(Watch.Kind.App);
+            if (_wantFace.Enabled && _wantFace.Checked) kinds.Add(Watch.Kind.Face);
+            _installing = true;
+            RefreshWatch();
+            _watchResult.ForeColor = Muted;
+            _watchResult.Text = programs ? "Wgrywam na " + w.Name + "…" : "Wgrywam kod parowania…";
+            Cursor = Cursors.WaitCursor;
+            string err = await RunSta(() => Watch.Install(w, kinds, programs, _agent.Topic, _agent.Server));
+            Cursor = Cursors.Default;
+            _installing = false;
+            if (err == null)
+            {
+                _watchResult.ForeColor = Color.FromArgb(34, 140, 80);
+                _watchResult.Text = (programs ? "✔ Wgrano. " : "✔ Kod parowania wgrany. ") +
+                    "Odłącz teraz zegarek od kabla: zegarek sam zainstaluje zmiany po kilku sekundach. " +
+                    (kinds.Contains(Watch.Kind.App) && programs ? "Glance dodasz w liście glance'ów, " : "") +
+                    (kinds.Contains(Watch.Kind.Face) && programs ? "tarczę wybierzesz w ustawieniach wyglądu zegarka. " : "") +
+                    "Dane pojawią się po pierwszym pobraniu (do kilku minut, telefon z Garmin Connect musi być w pobliżu).";
+                AddLog(DateTime.Now.ToString("HH:mm:ss") + (programs ? "  wgrano na zegarek: " : "  wgrano kod na: ") + w.Name);
+                RunNow(true);
+            }
+            else
+            {
+                _watchResult.ForeColor = ErrColor;
+                _watchResult.Text = "Nie udało się: " + err + "\nSprawdź, czy zegarek jest odblokowany i nie odłączył się, a potem spróbuj ponownie.";
+                AddLog(DateTime.Now.ToString("HH:mm:ss") + "  błąd wgrywania: " + err);
+                Watch.Forget(w.Key);
+                _watch = null;
+            }
+            RefreshWatch();
+        }
+
+        // Shell/COM file operations need an STA thread; keep the window responsive meanwhile.
+        static Task<string> RunSta(Action a)
+        {
+            var tcs = new TaskCompletionSource<string>();
+            var t = new System.Threading.Thread(() =>
+            {
+                try { a(); tcs.SetResult(null); } catch (Exception e) { tcs.SetResult(e.Message); }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.IsBackground = true;
+            t.Start();
+            return tcs.Task;
+        }
+
         void SetEnabled(bool on)
         {
             _agent.Enabled = on;
@@ -281,11 +403,13 @@ namespace AiLimits
 
         void NewCode()
         {
-            if (MessageBox.Show(this, "Nowy kod rozłączy zegarki sparowane ze starym kodem. Trzeba będzie wkleić nowy kod w Garmin Connect.\n\nWygenerować nowy kod?",
+            if (MessageBox.Show(this, "Nowy kod rozłączy zegarki sparowane ze starym kodem. Potem podłącz zegarek i kliknij „Podepnij kod parowania”.\n\nWygenerować nowy kod?",
                 "Nowy kod parowania", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             _agent.NewCode();
             _code.Text = _agent.Topic;
             AddLog(DateTime.Now.ToString("HH:mm:ss") + "  nowy kod parowania");
+            _watchResult.ForeColor = ErrColor;
+            _watchResult.Text = "Nowy kod: podłącz zegarek i kliknij „Podepnij kod parowania”.";
             if (_agent.Enabled) RunNow(true);
         }
 

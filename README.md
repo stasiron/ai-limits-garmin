@@ -11,41 +11,36 @@ Zegarek Garmin pokazuje, ile zużyłeś limitów **Claude** (okno 5h i tydzień)
 - **Komplikacje** na tarczy Face It (zegarki z Connect IQ 4.2+, np. FR965, Fenix 7/8, Venu 3)
 - **Tarcza AI Limits Face** (osobna instalacja): analogowa, lewy pomarańczowy łuk to Claude, prawy niebieski to Antigravity. W ustawieniach wybierasz okno 5h albo limit tygodniowy. Sekundnik pojawia się tylko po podniesieniu ręki, a na AMOLED w trybie Always-On zostają same obrysy wskazówek i cienkie łuki.
 
-## Instalacja w 3 krokach
+## Instalacja (bez programowania)
 
-Potrzebujesz: komputera z Windows 10/11 i zalogowanego **Claude Code** (polecenie `claude`) i/lub **Antigravity**.
+Potrzebujesz: komputera z Windows 10/11, kabla USB do zegarka i zalogowanego **Claude Code** i/lub **Antigravity** na tym komputerze.
 
-**1. Komputer.** Pobierz **[AILimitsAgent.exe](https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe)** (jeden plik, ok. 50 KB, bez instalacji) i uruchom go. W oknie zobaczysz:
-- duży przycisk **Włącz / Wyłącz**,
-- pole **Sprawdzaj co … min**,
-- pole **Uruchamiaj razem z Windows** (domyślnie zaznaczone),
-- aktualne limity i **kod parowania** z przyciskiem *Kopiuj*.
+1. **Pobierz i uruchom [AILimitsAgent.exe](https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe).** To jeden plik i nic się nie instaluje. Agent od razu zaczyna odczytywać limity.
+2. **Podłącz zegarek kablem USB** i odblokuj go. Program sam rozpozna model.
+3. **Kliknij „Wgraj aplikację na zegarek”.** Program wgra aplikację, tarczę i Twój kod parowania. Odłącz zegarek, a po kilku sekundach aplikacja pojawi się na liście aplikacji. Tarczę wybierzesz w ustawieniach wyglądu zegarka, a glance dodasz na liście glance'ów.
 
-Zamknięcie okna nie wyłącza agenta, bo działa dalej w zasobniku obok zegara. Całkiem wyłączysz go przez prawy klik na ikonie → *Zakończ*. Windows może przy pierwszym uruchomieniu pokazać „System Windows ochronił komputer”, bo plik nie jest podpisany. Wtedy kliknij *Więcej informacji → Uruchom mimo to*. Jeśli chcesz mieć pewność, że plik pochodzi z tego repozytorium, porównaj jego sumę SHA-256 z tą podaną w opisie wydania: `Get-FileHash AILimitsAgent.exe`.
+Gotowe. Dane przychodzą przez telefon z aplikacją Garmin Connect, więc telefon musi być w pobliżu zegarka.
 
 ![Okno AI Limits Agent](screenshot-agent.png)
 
-<details><summary>macOS / Linux (agent Node.js)</summary>
+**W oknie programu:**
+- **Włącz / Wyłącz**, **Sprawdzaj co … min**, **Uruchamiaj razem z Windows** (domyślnie zaznaczone).
+- Aktualne limity Claude i Antigravity z godzinami resetu.
+- **Podepnij kod parowania** wgrywa sam kod, bez aplikacji. Przydaje się po kliknięciu *Nowy kod…*.
 
-Potrzebujesz [Node.js](https://nodejs.org) 18+. Pobierz repozytorium i uruchom `node agent/ai-limits.mjs setup`. Na końcu zobaczysz kod parowania, a agent sam startuje z systemem. Odinstalowanie: `node agent/ai-limits.mjs uninstall`.
+Zamknięcie okna nie wyłącza agenta, który działa dalej jako ikona obok zegara. Całkiem wyłączysz go prawym kliknięciem na ikonie → *Zakończ*.
+
+Plik nie jest podpisany certyfikatem, więc Windows może przy pierwszym uruchomieniu pokazać „System Windows ochronił komputer”. Kliknij wtedy *Więcej informacji → Uruchom mimo to*. Autentyczność pliku sprawdzisz, porównując wynik `Get-FileHash AILimitsAgent.exe` z sumą SHA-256 w opisie wydania.
+
+<details><summary>Wersja ze sklepu Connect IQ, macOS / Linux</summary>
+
+- **Sklep Connect IQ** (gdy aplikacja będzie opublikowana): zainstaluj aplikację lub tarczę ze sklepu, potem w Garmin Connect wejdź w *Urządzenie → Aplikacje Connect IQ → AI Limits → Ustawienia* i wklej kod z przycisku *Kopiuj*.
+- **macOS / Linux**: potrzebujesz [Node.js](https://nodejs.org) 18+. Uruchom `node agent/ai-limits.mjs setup`. Pokaże kod parowania, a agent będzie startował z systemem. Odinstalowanie: `node agent/ai-limits.mjs uninstall`.
 </details>
 
-**2. Zegarek.** Zainstaluj aplikację **AI Limits** i/lub tarczę **AI Limits Face** ze sklepu Connect IQ (gdy są opublikowane). Każda ma własne ustawienia, więc kod wklejasz osobno do każdej. Bez sklepu wgraj plik `.prg` przez USB do folderu `GARMIN\APPS` (patrz niżej).
-
-**3. Telefon.** W aplikacji Garmin Connect: *Urządzenie → Aplikacje Connect IQ → AI Limits → Ustawienia* → wklej kod parowania. Gotowe: dane pojawią się w ciągu 30 minut, a od razu po otwarciu aplikacji na zegarku.
-
-Na koniec dodaj AI Limits do glance'ów albo komplikację na tarczy Face It.
-
-### Bez sklepu (wgranie przez USB)
-Aplikacja wgrana przez USB nie ma ustawień w telefonie, więc kod trzeba wpisać do pliku przy budowaniu. Potrzebujesz [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) i klucza deweloperskiego w `~/.ciq/developer_key.der` (patrz *Budowanie*). Potem:
-```
-powershell -File tools/build-personal.ps1 -Device fr965          # aplikacja
-powershell -File tools/build-personal.ps1 -Device fr965 -Face    # tarcza
-```
-Skopiuj `garmin/bin/AiLimits-fr965.prg` albo `face/bin/AiLimitsFace-fr965.prg` na zegarek do `GARMIN\APPS`. Nazwę modelu (np. `fenix7`, `venu3`) znajdziesz w [manifest.xml](garmin/manifest.xml).
-
 ### Odinstalowanie
-W aplikacji odznacz *Uruchamiaj razem z Windows*, kliknij prawym na ikonę w zasobniku → *Zakończ* i usuń plik `.exe`. Ustawienia są w folderze `%USERPROFILE%\.ai-limits-garmin`.
+- **Komputer:** odznacz *Uruchamiaj razem z Windows*, wybierz *Zakończ* z ikony i usuń plik `.exe`. Ustawienia są w `%USERPROFILE%\.ai-limits-garmin`.
+- **Zegarek:** usuń aplikację z menu aplikacji zegarka.
 
 ## Skąd dane (bez zużycia tokenów)
 
@@ -79,6 +74,12 @@ Aplikacja na Windows (`desktop/`, C# WinForms, .NET Framework 4.8 wbudowany w Wi
 ```
 dotnet build desktop -c Release      # -> desktop/bin/Release/net48/AILimitsAgent.exe
 ```
+
+Pliki zegarka dla wszystkich modeli, wbudowywane w `.exe` (najpierw ten krok, potem `dotnet build`):
+```
+python tools/build-watch-bundle.py   # -> desktop/watch-bundle.zip
+```
+Pojedynczy plik z wpisanym kodem, do testów: `powershell -File tools/build-personal.ps1 -Device fr965 [-Face]`.
 
 Paczki do sklepu (aplikacja: 103 zegarki, tarcza: 113):
 ```

@@ -14,7 +14,7 @@
     <Description>Reads Claude and Antigravity usage limits (no tokens) and sends them to your Garmin watch.</Description>
     <Company>stasiron</Company>
     <Copyright>MIT License</Copyright>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>none</DebugType>
   </PropertyGroup>
@@ -23,5 +23,9 @@
     <Reference Include="System.Management" />
     <Reference Include="System.Net.Http" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="watch-bundle.zip" LogicalName="watch-bundle.zip" Condition="Exists('watch-bundle.zip')" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.IO.Compression" />
+    <Compile Remove="watch-build/**" />
   </ItemGroup>
 </Project>
