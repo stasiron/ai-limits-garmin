@@ -2,11 +2,14 @@
 
 Zegarek Garmin pokazuje, ile zużyłeś limitów **Claude** (okno 5h i tydzień) i **Antigravity** (5h i tydzień).
 
-![Ekran na Forerunner 965](screenshot-fr965.png)
+| Aplikacja | Tarcza zegarka |
+|---|---|
+| ![Ekran aplikacji na Forerunner 965](screenshot-fr965.png) | ![Tarcza AI Limits Face na Forerunner 965](screenshot-face-fr965.png) |
 
 - **Glance** (jedno przewinięcie od tarczy): `CL 95% 8%` / `AG 0% 18%`
 - **Pełny ekran**: paski, czas do resetu, wiek danych dla każdej usługi; START odświeża
 - **Komplikacje** na tarczy Face It (zegarki z Connect IQ 4.2+, np. FR965, Fenix 7/8, Venu 3)
+- **Tarcza AI Limits Face** (osobna instalacja): analogowa, lewy pomarańczowy łuk to Claude, prawy niebieski to Antigravity. W ustawieniach wybierasz okno 5h albo limit tygodniowy. Sekundnik pojawia się tylko po podniesieniu ręki, a na AMOLED w trybie Always-On zostają same obrysy wskazówek i cienkie łuki.
 
 ## Instalacja w 3 krokach
 
@@ -18,7 +21,7 @@ node agent/ai-limits.mjs setup
 ```
 Na końcu zobaczysz **kod parowania** (np. `ailqu66hx...`). Agent uruchamia się teraz sam przy każdym starcie komputera.
 
-**2. Zegarek.** Zainstaluj aplikację **AI Limits** ze sklepu Connect IQ (gdy jest opublikowana). Bez sklepu wgraj plik `.prg` przez USB do folderu `GARMIN\APPS` (patrz niżej).
+**2. Zegarek.** Zainstaluj aplikację **AI Limits** i/lub tarczę **AI Limits Face** ze sklepu Connect IQ (gdy są opublikowane). Każda ma własne ustawienia, więc kod wklejasz osobno do każdej. Bez sklepu wgraj plik `.prg` przez USB do folderu `GARMIN\APPS` (patrz niżej).
 
 **3. Telefon.** W aplikacji Garmin Connect: *Urządzenie → Aplikacje Connect IQ → AI Limits → Ustawienia* → wklej kod parowania. Gotowe: dane pojawią się w ciągu 30 minut, a od razu po otwarciu aplikacji na zegarku.
 
@@ -27,9 +30,10 @@ Na koniec dodaj AI Limits do glance'ów albo komplikację na tarczy Face It.
 ### Bez sklepu (wgranie przez USB)
 Aplikacja wgrana przez USB nie ma ustawień w telefonie, więc kod trzeba wpisać do pliku przy budowaniu. Potrzebujesz [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) i klucza deweloperskiego w `~/.ciq/developer_key.der` (patrz *Budowanie*). Potem:
 ```
-powershell -File tools/build-personal.ps1 -Device fr965
+powershell -File tools/build-personal.ps1 -Device fr965          # aplikacja
+powershell -File tools/build-personal.ps1 -Device fr965 -Face    # tarcza
 ```
-Skopiuj `garmin/bin/AiLimits-fr965.prg` na zegarek do `GARMIN\APPS`. Nazwę modelu (np. `fenix7`, `venu3`) znajdziesz w [manifest.xml](garmin/manifest.xml).
+Skopiuj `garmin/bin/AiLimits-fr965.prg` albo `face/bin/AiLimitsFace-fr965.prg` na zegarek do `GARMIN\APPS`. Nazwę modelu (np. `fenix7`, `venu3`) znajdziesz w [manifest.xml](garmin/manifest.xml).
 
 ### Odinstalowanie
 ```
@@ -64,10 +68,12 @@ SDK Connect IQ 7 lub nowsze. Klucz deweloperski:
 ```
 openssl genrsa -out key.pem 4096 && openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out ~/.ciq/developer_key.der -nocrypt
 ```
-Paczka do sklepu (103 zegarki):
+Paczki do sklepu (aplikacja: 103 zegarki, tarcza: 113):
 ```
 monkeyc -e -r -f garmin/monkey.jungle -o garmin/bin/AiLimits.iq -y ~/.ciq/developer_key.der
+monkeyc -e -r -f face/monkey.jungle -o face/bin/AiLimitsFace.iq -y ~/.ciq/developer_key.der
 ```
+Wspólny kod (pobieranie, pamięć, usługa w tle) jest w `shared/`.
 Po pobraniu nowych zegarków w SDK Managerze odśwież listę poleceniem `python tools/gen-products.py`.
 
 ## Licencja

@@ -1,0 +1,6 @@
+<properties>
+    <property id="pairCode" type="string"></property>
+    <property id="interval" type="number">30</property>
+    <property id="window" type="number">0</property>
+    <property id="server" type="string">https://ntfy.sh</property>
+</properties>

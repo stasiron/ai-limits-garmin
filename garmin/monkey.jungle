@@ -1,5 +1,6 @@
 project.manifest = manifest.xml
 base.resourcePath = resources
+base.sourcePath = source;../shared
 # Devices with Connect IQ complications (Face It etc.) also get resources-cplx
 approachs50.resourcePath = $(base.resourcePath);resources-cplx
 approachs7042mm.resourcePath = $(base.resourcePath);resources-cplx

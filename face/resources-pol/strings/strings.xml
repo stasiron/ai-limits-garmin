@@ -1,0 +1,12 @@
+<strings>
+    <string id="AppName">AI Limits Face</string>
+    <string id="PairTitle">Kod parowania (z agenta na PC)</string>
+    <string id="WinTitle">Łuki pokazują</string>
+    <string id="Win5h">Okno 5h</string>
+    <string id="WinWeek">Limit tygodniowy</string>
+    <string id="IntTitle">Częstotliwość odświeżania</string>
+    <string id="SrvTitle">Serwer ntfy</string>
+    <string id="M15">15 min</string>
+    <string id="M30">30 min (zalecane)</string>
+    <string id="M60">60 min</string>
+</strings>

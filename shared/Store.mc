@@ -5,7 +5,7 @@ import Toybox.Time;
 // Data array "d" (protocol 2): [pubTs, cTs, c5, c5r, c7, c7r, aTs, a5, a5r, a7, a7r]
 //   xTs = when the PC last read that source (0 = never), values in %, -1 = unknown, resets = unix s.
 // Storage keys: "d" data, "e" last error code (0 = ok), "f" last fetch attempt.
-// Graphics-free so it also runs in the background service (complications refresh without the app).
+// Graphics-free so it also runs in the background service. Shared by the app and the watch face.
 (:background, :glance)
 module Store {
     const ERR_NO_CODE = -1001;
@@ -25,7 +25,7 @@ module Store {
             Application.Storage.setValue("e", data);
         }
         Application.Storage.setValue("f", Time.now().value());
-        publishComplications();
+        Hooks.afterSave(); // per project: the app refreshes its complications, the face does nothing
     }
 
     function clearStatus() as Void {
@@ -103,19 +103,5 @@ module Store {
             return h.toString() + "h" + (m % 60).format("%02d");
         }
         return (h / 24).toString() + "d" + (h % 24).toString() + "h";
-    }
-
-    function publishComplications() as Void {
-        if (!(Toybox has :Complications)) {
-            return;
-        }
-        var d = data();
-        for (var k = 0; k < 4; k++) {
-            var p = pct(d, k);
-            Toybox.Complications.updateComplication(k, {
-                :value => p < 0 ? null : p,
-                :unit => "%"
-            });
-        }
     }
 }

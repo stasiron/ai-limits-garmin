@@ -1,0 +1,21 @@
+<settings>
+    <setting propertyKey="@Properties.pairCode" title="@Strings.PairTitle">
+        <settingConfig type="alphaNumeric" required="false"/>
+    </setting>
+    <setting propertyKey="@Properties.window" title="@Strings.WinTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Win5h</listEntry>
+            <listEntry value="1">@Strings.WinWeek</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.interval" title="@Strings.IntTitle">
+        <settingConfig type="list">
+            <listEntry value="15">@Strings.M15</listEntry>
+            <listEntry value="30">@Strings.M30</listEntry>
+            <listEntry value="60">@Strings.M60</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.server" title="@Strings.SrvTitle">
+        <settingConfig type="alphaNumeric" required="false"/>
+    </setting>
+</settings>

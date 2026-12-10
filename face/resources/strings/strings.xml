@@ -1,0 +1,12 @@
+<strings>
+    <string id="AppName">AI Limits Face</string>
+    <string id="PairTitle">Pairing code (from PC agent)</string>
+    <string id="WinTitle">Arcs show</string>
+    <string id="Win5h">5h window</string>
+    <string id="WinWeek">Weekly limit</string>
+    <string id="IntTitle">Refresh interval</string>
+    <string id="SrvTitle">ntfy server</string>
+    <string id="M15">15 min</string>
+    <string id="M30">30 min (recommended)</string>
+    <string id="M60">60 min</string>
+</strings>
