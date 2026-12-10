@@ -13,13 +13,22 @@ Zegarek Garmin pokazuje, ile zużyłeś limitów **Claude** (okno 5h i tydzień)
 
 ## Instalacja w 3 krokach
 
-Potrzebujesz: komputera z [Node.js](https://nodejs.org) (18 lub nowszy) i zalogowanego **Claude Code** (polecenie `claude`) i/lub **Antigravity**.
+Potrzebujesz: komputera z Windows 10/11 i zalogowanego **Claude Code** (polecenie `claude`) i/lub **Antigravity**.
 
-**1. Komputer.** Pobierz to repozytorium (zielony przycisk *Code → Download ZIP*) i rozpakuj. W tym folderze uruchom:
-```
-node agent/ai-limits.mjs setup
-```
-Na końcu zobaczysz **kod parowania** (np. `ailqu66hx...`). Agent uruchamia się teraz sam przy każdym starcie komputera.
+**1. Komputer.** Pobierz **[AILimitsAgent.exe](https://github.com/stasiron/ai-limits-garmin/releases/latest/download/AILimitsAgent.exe)** (jeden plik, ok. 50 KB, bez instalacji) i uruchom go. W oknie zobaczysz:
+- duży przycisk **Włącz / Wyłącz**,
+- pole **Sprawdzaj co … min**,
+- pole **Uruchamiaj razem z Windows** (domyślnie zaznaczone),
+- aktualne limity i **kod parowania** z przyciskiem *Kopiuj*.
+
+Zamknięcie okna nie wyłącza agenta, bo działa dalej w zasobniku obok zegara. Całkiem wyłączysz go przez prawy klik na ikonie → *Zakończ*. Windows może przy pierwszym uruchomieniu pokazać „System Windows ochronił komputer”, bo plik nie jest podpisany. Wtedy kliknij *Więcej informacji → Uruchom mimo to*.
+
+![Okno AI Limits Agent](screenshot-agent.png)
+
+<details><summary>macOS / Linux (agent Node.js)</summary>
+
+Potrzebujesz [Node.js](https://nodejs.org) 18+. Pobierz repozytorium i uruchom `node agent/ai-limits.mjs setup`. Na końcu zobaczysz kod parowania, a agent sam startuje z systemem. Odinstalowanie: `node agent/ai-limits.mjs uninstall`.
+</details>
 
 **2. Zegarek.** Zainstaluj aplikację **AI Limits** i/lub tarczę **AI Limits Face** ze sklepu Connect IQ (gdy są opublikowane). Każda ma własne ustawienia, więc kod wklejasz osobno do każdej. Bez sklepu wgraj plik `.prg` przez USB do folderu `GARMIN\APPS` (patrz niżej).
 
@@ -36,9 +45,7 @@ powershell -File tools/build-personal.ps1 -Device fr965 -Face    # tarcza
 Skopiuj `garmin/bin/AiLimits-fr965.prg` albo `face/bin/AiLimitsFace-fr965.prg` na zegarek do `GARMIN\APPS`. Nazwę modelu (np. `fenix7`, `venu3`) znajdziesz w [manifest.xml](garmin/manifest.xml).
 
 ### Odinstalowanie
-```
-node agent/ai-limits.mjs uninstall
-```
+W aplikacji odznacz *Uruchamiaj razem z Windows*, kliknij prawym na ikonę w zasobniku → *Zakończ* i usuń plik `.exe`. Ustawienia są w folderze `%USERPROFILE%\.ai-limits-garmin`.
 
 ## Skąd dane (bez zużycia tokenów)
 
@@ -68,6 +75,11 @@ SDK Connect IQ 7 lub nowsze. Klucz deweloperski:
 ```
 openssl genrsa -out key.pem 4096 && openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out ~/.ciq/developer_key.der -nocrypt
 ```
+Aplikacja na Windows (`desktop/`, C# WinForms, .NET Framework 4.8 wbudowany w Windows):
+```
+dotnet build desktop -c Release      # -> desktop/bin/Release/net48/AILimitsAgent.exe
+```
+
 Paczki do sklepu (aplikacja: 103 zegarki, tarcza: 113):
 ```
 monkeyc -e -r -f garmin/monkey.jungle -o garmin/bin/AiLimits.iq -y ~/.ciq/developer_key.der

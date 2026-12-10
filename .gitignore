@@ -1,4 +1,7 @@
 garmin/bin/
 face/bin/
+desktop/bin/
+desktop/obj/
+dist/
 *.der
 *.pem
