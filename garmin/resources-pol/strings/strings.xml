@@ -1,0 +1,17 @@
+<strings>
+    <string id="NoCode">Wpisz kod parowania w ustawieniach aplikacji w Garmin Connect</string>
+    <string id="Never">brak danych</string>
+    <string id="Err">błąd pobierania</string>
+    <string id="NoData">brak danych z PC - czy agent działa?</string>
+    <string id="AppName">AI Limits</string>
+    <string id="M15">15 min</string>
+    <string id="M60">60 min</string>
+    <string id="PairTitle">Kod parowania (z agenta na PC)</string>
+    <string id="IntTitle">Częstotliwość odświeżania</string>
+    <string id="SrvTitle">Serwer ntfy</string>
+    <string id="M30">30 min (zalecane)</string>
+    <string id="C5L">Claude okno 5h</string>
+    <string id="C7L">Claude tydzień</string>
+    <string id="A5L">Antigravity 5h</string>
+    <string id="A7L">Antigravity tydzień</string>
+</strings>

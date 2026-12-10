@@ -1,0 +1,17 @@
+<strings>
+    <string id="AppName">AI Limits</string>
+    <string id="NoCode">Enter the pairing code in Garmin Connect app settings</string>
+    <string id="Never">no data yet</string>
+    <string id="Err">fetch error</string>
+    <string id="NoData">no data from PC - is the agent running?</string>
+    <string id="PairTitle">Pairing code (from PC agent)</string>
+    <string id="IntTitle">Refresh interval</string>
+    <string id="SrvTitle">ntfy server</string>
+    <string id="M15">15 min</string>
+    <string id="M30">30 min (recommended)</string>
+    <string id="M60">60 min</string>
+    <string id="C5L">Claude 5h window</string>
+    <string id="C7L">Claude weekly</string>
+    <string id="A5L">Antigravity 5h</string>
+    <string id="A7L">Antigravity weekly</string>
+</strings>

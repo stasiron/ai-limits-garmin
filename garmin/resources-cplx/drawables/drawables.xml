@@ -1,0 +1,6 @@
+<drawables>
+    <bitmap id="IcoC5" filename="c5.svg"/>
+    <bitmap id="IcoC7" filename="c7.svg"/>
+    <bitmap id="IcoA5" filename="a5.svg"/>
+    <bitmap id="IcoA7" filename="a7.svg"/>
+</drawables>

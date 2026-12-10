@@ -1,0 +1,14 @@
+<complications>
+    <complication id="0" access="public" longLabel="@Strings.C5L" shortLabel="@Strings.C5L" icon="@Drawables.IcoC5" glancePreview="true">
+        <faceIt defaultText="@Strings.C5L"/>
+    </complication>
+    <complication id="1" access="public" longLabel="@Strings.C7L" shortLabel="@Strings.C7L" icon="@Drawables.IcoC7">
+        <faceIt defaultText="@Strings.C7L"/>
+    </complication>
+    <complication id="2" access="public" longLabel="@Strings.A5L" shortLabel="@Strings.A5L" icon="@Drawables.IcoA5">
+        <faceIt defaultText="@Strings.A5L"/>
+    </complication>
+    <complication id="3" access="public" longLabel="@Strings.A7L" shortLabel="@Strings.A7L" icon="@Drawables.IcoA7">
+        <faceIt defaultText="@Strings.A7L"/>
+    </complication>
+</complications>

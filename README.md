@@ -1,0 +1,75 @@
+# AI Limits for Garmin
+
+Zegarek Garmin pokazuje, ile zużyłeś limitów **Claude** (okno 5h i tydzień) i **Antigravity** (5h i tydzień).
+
+![Ekran na Forerunner 965](screenshot-fr965.png)
+
+- **Glance** (jedno przewinięcie od tarczy): `CL 95% 8%` / `AG 0% 18%`
+- **Pełny ekran**: paski, czas do resetu, wiek danych dla każdej usługi; START odświeża
+- **Komplikacje** na tarczy Face It (zegarki z Connect IQ 4.2+, np. FR965, Fenix 7/8, Venu 3)
+
+## Instalacja w 3 krokach
+
+Potrzebujesz: komputera z [Node.js](https://nodejs.org) (18 lub nowszy) i zalogowanego **Claude Code** (polecenie `claude`) i/lub **Antigravity**.
+
+**1. Komputer.** Pobierz to repozytorium (zielony przycisk *Code → Download ZIP*) i rozpakuj. W tym folderze uruchom:
+```
+node agent/ai-limits.mjs setup
+```
+Na końcu zobaczysz **kod parowania** (np. `ailqu66hx...`). Agent uruchamia się teraz sam przy każdym starcie komputera.
+
+**2. Zegarek.** Zainstaluj aplikację **AI Limits** ze sklepu Connect IQ (gdy jest opublikowana). Bez sklepu wgraj plik `.prg` przez USB do folderu `GARMIN\APPS` (patrz niżej).
+
+**3. Telefon.** W aplikacji Garmin Connect: *Urządzenie → Aplikacje Connect IQ → AI Limits → Ustawienia* → wklej kod parowania. Gotowe: dane pojawią się w ciągu 30 minut, a od razu po otwarciu aplikacji na zegarku.
+
+Na koniec dodaj AI Limits do glance'ów albo komplikację na tarczy Face It.
+
+### Bez sklepu (wgranie przez USB)
+Aplikacja wgrana przez USB nie ma ustawień w telefonie, więc kod trzeba wpisać do pliku przy budowaniu. Potrzebujesz [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) i klucza deweloperskiego w `~/.ciq/developer_key.der` (patrz *Budowanie*). Potem:
+```
+powershell -File tools/build-personal.ps1 -Device fr965
+```
+Skopiuj `garmin/bin/AiLimits-fr965.prg` na zegarek do `GARMIN\APPS`. Nazwę modelu (np. `fenix7`, `venu3`) znajdziesz w [manifest.xml](garmin/manifest.xml).
+
+### Odinstalowanie
+```
+node agent/ai-limits.mjs uninstall
+```
+
+## Skąd dane (bez zużycia tokenów)
+
+| Źródło | Jak | Tokeny |
+|---|---|---|
+| Claude | endpoint `api.anthropic.com/api/oauth/usage`, z którego Claude Code korzysta przy `/usage`, z Twoim loginem Claude Code. Gdy token wygaśnie, agent uruchamia oficjalne `claude -p "/usage"` (komenda lokalna: 0 tur, koszt 0), które samo odświeża login. Agent nigdy nie odświeża tokenu sam. | 0 |
+| Claude (opcjonalnie) | status line Claude Code CLI: `"statusLine": {"type":"command","command":"node <ścieżka>/agent/ai-limits.mjs statusline"}` | 0 |
+| Antigravity | lokalny serwer IDE (127.0.0.1) `RetrieveUserQuotaSummary`, czyli te same dane co panel limitów. Token CSRF pochodzi z `~/.gemini/antigravity/daemon/hub_*.json`. | 0 |
+
+Oba endpointy są wewnętrzne i nieudokumentowane. Czytasz tylko własne dane, ale aktualizacja Claude Code albo Antigravity może je zmienić. Antigravity musi być uruchomione, żeby agent odczytał nowe dane. Wiek danych widać na zegarku przy każdej usłudze.
+
+## Jak to działa
+
+```
+PC (agent) ──HTTPS──> ntfy.sh (sekretny temat = kod parowania) <── telefon <── zegarek (co 30 min)
+```
+
+- **Bateria zegarka:** brak timerów i czujników. Jedno zdarzenie w tle co 15/30/60 min pobiera ok. 60 bajtów. Po minięciu czasu resetu okno pokazuje 0% bez pobierania danych.
+- **Komputer:** cykl co 5 min. Claude jest odpytywany co 10 min, publikacja przy zmianie (najczęściej co 10 min) albo raz na 30 min.
+- **Prywatność:** na ntfy trafiają tylko liczby: procenty, czasy resetu i czasy odczytu. Temat ma ok. 82 bity losowości i działa jak hasło. Możesz użyć własnego serwera: `node agent/ai-limits.mjs setup --server https://twoj-ntfy`.
+
+Komendy agenta: `setup`, `run`, `once`, `status`, `code`, `install`, `uninstall`, `statusline`.
+
+## Budowanie
+
+SDK Connect IQ 7 lub nowsze. Klucz deweloperski:
+```
+openssl genrsa -out key.pem 4096 && openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out ~/.ciq/developer_key.der -nocrypt
+```
+Paczka do sklepu (103 zegarki):
+```
+monkeyc -e -r -f garmin/monkey.jungle -o garmin/bin/AiLimits.iq -y ~/.ciq/developer_key.der
+```
+Po pobraniu nowych zegarków w SDK Managerze odśwież listę poleceniem `python tools/gen-products.py`.
+
+## Licencja
+
+[MIT](LICENSE)
